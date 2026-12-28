@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Color The Tiny Capes Online – Free Superhero Coloring Page for Kids</title>
-<meta name="description" content="Free online coloring page for kids 3-8: tap to color The Tiny Capes superhero comic. No download, no sign-up. A new free comic every Saturday.">
+<title>Color The Tiny Capes Online – Free Superhero Coloring Pages for Kids</title>
+<meta name="description" content="Free online coloring pages for kids 3-8: tap to color The Tiny Capes superhero comics. No download, no sign-up. New free pages every week.">
 <meta property="og:title" content="Color The Tiny Capes online – free!">
 <meta property="og:description" content="Tap to color a superhero comic for kids 3-8. Free, no sign-up.">
 <meta property="og:image" content="https://tinycapesstudio.github.io/tiny-capes-color/ep1.png">
@@ -31,16 +31,22 @@
   .cta a{display:inline-block;margin-top:8px;background:var(--yellow);color:var(--ink);text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px}
   .cta p{margin:6px 0}
   footer{text-align:center;font-size:13px;color:#666;padding:14px}
-  @media print{header,.tools,footer{display:none}.board{box-shadow:none;max-width:none}}
+  .pick{max-width:980px;margin:12px auto 0;padding:0 12px;display:flex;gap:10px;overflow-x:auto}
+  .pick button{flex:0 0 116px;background:#fff;padding:6px;font-size:13px;line-height:1.2;border:3px solid transparent;box-shadow:0 2px 8px #0002}
+  .pick button.on{border-color:var(--purple)}
+  .pick img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;margin-bottom:4px}
+  .pick .next{flex:0 0 116px;border:3px dashed #b9a8ee;border-radius:10px;padding:8px;font-size:13px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;color:#574b90}
+  @media print{.pick,header,.tools,footer{display:none}.board{box-shadow:none;max-width:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>Color The Tiny Capes!</h1>
-  <p>Episode 1: The Clock That Stopped · tap a space to color it</p>
+  <p><span id="ttl"></span> · tap a space to color it</p>
 </header>
+<nav class="pick" id="pick" aria-label="Choose a page"></nav>
 <main>
-  <div class="board"><canvas id="c" aria-label="Coloring page: The Tiny Capes Episode 1"></canvas></div>
+  <div class="board"><canvas id="c" aria-label="Coloring page"></canvas></div>
   <div class="tools">
     <div class="card">
       <h2>1. Pick a color</h2>
@@ -56,7 +62,7 @@
       </div>
     </div>
     <div class="card cta">
-      <p><b>A new free Tiny Capes comic every Saturday!</b></p>
+      <p><b>A new free Tiny Capes comic every Saturday, plus bonus hero pages!</b></p>
       <p>Which hero did you color first? Tell us in the comments on Ko-fi, tap ❤️, and follow (free) so you never miss an episode.</p>
       <a href="https://ko-fi.com/tinycapesstudio" target="_blank" rel="noopener">Follow on Ko-fi 💛</a>
       <p style="font-size:13px;margin-top:10px">Want 80+ more pages to print? See our coloring books in the <a href="https://ko-fi.com/tinycapesstudio/shop" target="_blank" rel="noopener" style="padding:4px 8px;margin:0">shop</a>.</p>
@@ -71,12 +77,41 @@ let color=COLORS[0],base=null,history=[];
 const pal=document.getElementById('pal');
 COLORS.forEach((col,i)=>{const d=document.createElement('div');d.className='sw'+(i?'':' on');d.style.background=col;d.title=col;
   d.onclick=()=>{document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));d.classList.add('on');color=col};pal.appendChild(d)});
-const img=new Image();
-img.onload=()=>{c.width=img.width;c.height=img.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);
-  const d=ctx.getImageData(0,0,c.width,c.height),p=d.data;
-  for(let i=0;i<p.length;i+=4){const v=(p[i]+p[i+1]+p[i+2])/3;const k=v<140?0:255;p[i]=p[i+1]=p[i+2]=k;p[i+3]=255}
-  ctx.putImageData(d,0,0);base=ctx.getImageData(0,0,c.width,c.height)};
-img.src='ep1.png';
+// Pages open by themselves on their date (20:00 Israel time = 18:00 UTC). To add a page: upload the png and add a line.
+const PAGES=[
+  {id:'ep1',name:'Episode 1',title:'Episode 1: The Clock That Stopped',from:'2026-12-20'},
+  {id:'ep2',name:'Episode 2',title:'Episode 2: The Snowman Who Walked Away',from:'2026-12-28'},
+  {id:'tiko',name:'Tiko',title:'Tiko the robot dog',from:'2026-12-28'},
+  {id:'zara',name:'Zara',title:'Zara, super speed',from:'2027-01-06'},
+  {id:'ep3',name:'Episode 3',title:'Episode 3: Benny vs. the Giant Snowball',from:'2027-01-09'},
+  {id:'benny',name:'Benny',title:'Benny, super strength',from:'2027-01-13'},
+  {id:'ep4',name:'Episode 4',title:"Episode 4: Tiko's First Ice Skate",from:'2027-01-16'},
+  {id:'luna',name:'Luna',title:'Luna, super smart',from:'2027-01-20'}
+];
+const at=p=>new Date(p.from+(p.from>'2026-12-28'?'T18:00:00Z':'T00:00:00Z'));
+const open=PAGES.filter(p=>at(p)<=new Date()),next=PAGES.find(p=>at(p)>new Date());
+const work={};let cur=null;
+const pick=document.getElementById('pick');
+open.slice().reverse().forEach(p=>{const b=document.createElement('button');b.dataset.id=p.id;b.innerHTML='<img alt="" src="'+p.id+'.png">'+p.name;b.onclick=()=>show(p);pick.appendChild(b)});
+if(next){const d=document.createElement('div');d.className='next';d.textContent='Next new page: '+at(next).toLocaleDateString('en-US',{month:'long',day:'numeric'});pick.appendChild(d)}
+function show(p){
+  if(cur===p)return;
+  if(cur&&base)work[cur.id]={now:ctx.getImageData(0,0,c.width,c.height),base};
+  cur=p;base=null;history=[];
+  document.getElementById('ttl').textContent=p.title;c.setAttribute('aria-label','Coloring page: '+p.title);
+  pick.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.id===p.id));
+  window.history.replaceState(null,'','?page='+p.id);
+  const w=work[p.id];
+  if(w){c.width=w.base.width;c.height=w.base.height;base=w.base;ctx.putImageData(w.now,0,0);return}
+  const img=new Image();
+  img.onload=()=>{if(cur!==p)return;
+    c.width=img.width;c.height=img.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,c.width,c.height),q=d.data;
+    for(let i=0;i<q.length;i+=4){const v=(q[i]+q[i+1]+q[i+2])/3;const k=v<140?0:255;q[i]=q[i+1]=q[i+2]=k;q[i+3]=255}
+    ctx.putImageData(d,0,0);base=ctx.getImageData(0,0,c.width,c.height)};
+  img.src=p.id+'.png'}
+const want=new URLSearchParams(location.search).get('page');
+show(open.find(p=>p.id===want)||open.filter(p=>p.id.startsWith('ep')).pop());
 function hex(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function fill(x,y){
   const W=c.width,H=c.height,d=ctx.getImageData(0,0,W,H),p=d.data,line=base.data;
@@ -96,7 +131,7 @@ c.addEventListener('pointerdown',e=>{if(!base)return;const r=c.getBoundingClient
   fill(Math.floor((e.clientX-r.left)*c.width/r.width),Math.floor((e.clientY-r.top)*c.height/r.height))});
 document.getElementById('undo').onclick=()=>{if(history.length)ctx.putImageData(history.pop(),0,0)};
 document.getElementById('reset').onclick=()=>{if(base&&confirm('Start over?')){history.push(ctx.getImageData(0,0,c.width,c.height));ctx.putImageData(base,0,0)}};
-document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.download='my-tiny-capes-coloring.png';a.href=c.toDataURL('image/png');a.click()};
+document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.download='my-tiny-capes-'+cur.id+'.png';a.href=c.toDataURL('image/png');a.click()};
 document.getElementById('print').onclick=()=>window.print();
 </script>
 </body>
