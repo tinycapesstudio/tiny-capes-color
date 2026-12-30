@@ -86,7 +86,11 @@ const PAGES=[
   {id:'ep3',name:'Episode 3',title:'Episode 3: Benny vs. the Giant Snowball',from:'2027-01-09'},
   {id:'benny',name:'Benny',title:'Benny, super strength',from:'2027-01-13'},
   {id:'ep4',name:'Episode 4',title:"Episode 4: Tiko's First Ice Skate",from:'2027-01-16'},
-  {id:'luna',name:'Luna',title:'Luna, super smart',from:'2027-01-20'}
+  {id:'luna',name:'Luna',title:'Luna, super smart',from:'2027-01-20'},
+  {id:'puddle',name:'Puddle',title:"Tiko and the Puddle",from:'2027-01-27'},
+  {id:'seed',name:'Seed',title:"Benny's Little Seed",from:'2027-02-03'},
+  {id:'valentine',name:'Valentine',title:"A Valentine for Tiko",from:'2027-02-10'},
+  {id:'still',name:'Zara 2',title:"Zara Stands Still",from:'2027-02-17'}
 ];
 const at=p=>new Date(p.from+(p.from>'2026-12-28'?'T18:00:00Z':'T00:00:00Z'));
 const open=PAGES.filter(p=>at(p)<=new Date()),next=PAGES.find(p=>at(p)>new Date());
